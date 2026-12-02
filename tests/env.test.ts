@@ -1,0 +1,39 @@
+﻿import { describe, expect, it } from "vitest";
+import { parseEnv } from "../src/config/env.js";
+
+const validEnv = {
+  PGUSER: "lct_app",
+  PGHOST: "127.0.0.1",
+  PGPORT: "5432",
+  PGDATABASE: "lct_dev",
+  PGPASSWORD: ""
+};
+
+describe("parseEnv", () => {
+  it("acepta la configuración local permitida", () => {
+    expect(parseEnv(validEnv)).toMatchObject({
+      PGUSER: "lct_app",
+      PGHOST: "127.0.0.1",
+      PGPORT: 5432,
+      PGDATABASE: "lct_dev",
+      PGPASSWORD: "",
+      DB_SSL: "false"
+    });
+  });
+
+  it("rechaza el usuario postgres", () => {
+    expect(() => parseEnv({ ...validEnv, PGUSER: "postgres" })).toThrow();
+  });
+
+  it("rechaza host no local", () => {
+    expect(() => parseEnv({ ...validEnv, PGHOST: "localhost" })).toThrow();
+  });
+
+  it("rechaza puerto distinto", () => {
+    expect(() => parseEnv({ ...validEnv, PGPORT: "5433" })).toThrow();
+  });
+
+  it("rechaza base distinta", () => {
+    expect(() => parseEnv({ ...validEnv, PGDATABASE: "postgres" })).toThrow();
+  });
+});
