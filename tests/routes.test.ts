@@ -17,8 +17,8 @@ describe("rutas placeholder y 404", () => {
     });
   });
 
-  it("responde 501 para POST /api/auth/login", async () => {
-    const response = await request(app).post("/api/auth/login").send({});
+  it("responde 501 para /api/v1/auth sin servicio configurado", async () => {
+    const response = await request(app).post("/api/v1/auth/login").send({});
 
     expect(response.status).toBe(501);
     expect(response.body.error.code).toBe("NOT_IMPLEMENTED");

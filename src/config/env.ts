@@ -11,7 +11,22 @@ export const envSchema = z.object({
   DB_SSL: z
     .enum(["true", "false"])
     .optional()
-    .default("false")
+    .default("false"),
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(32, "JWT_ACCESS_SECRET debe tener al menos 32 caracteres"),
+  JWT_ISSUER: z
+    .string()
+    .min(1)
+    .optional()
+    .default("lct-backend"),
+  JWT_AUDIENCE: z
+    .string()
+    .min(1)
+    .optional()
+    .default("lct-mobile"),
+  SEED_ADMIN_PASSWORD: z.string().optional(),
+  SEED_WORKER_PASSWORD: z.string().optional()
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -34,7 +49,12 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppEnv {
     PGPORT: source.PGPORT,
     PGDATABASE: source.PGDATABASE,
     PGPASSWORD: source.PGPASSWORD ?? "",
-    DB_SSL: source.DB_SSL
+    DB_SSL: source.DB_SSL,
+    JWT_ACCESS_SECRET: source.JWT_ACCESS_SECRET ?? "",
+    JWT_ISSUER: source.JWT_ISSUER,
+    JWT_AUDIENCE: source.JWT_AUDIENCE,
+    SEED_ADMIN_PASSWORD: source.SEED_ADMIN_PASSWORD,
+    SEED_WORKER_PASSWORD: source.SEED_WORKER_PASSWORD
   });
 }
 

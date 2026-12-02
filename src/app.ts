@@ -1,6 +1,10 @@
 ﻿import express, { type Express } from "express";
 import type { DatabaseChecker } from "./config/database.js";
-import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import {
+  createAuthPlaceholderRouter,
+  createAuthRouter
+} from "./modules/auth/auth.routes.js";
+import type { AuthServiceContract } from "./modules/auth/auth.types.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
 import { createPermissionsRouter } from "./modules/permissions/permissions.routes.js";
 import { createUsersRouter } from "./modules/users/users.routes.js";
@@ -9,16 +13,20 @@ import { notFoundHandler } from "./shared/http/not-found.js";
 
 export type AppDependencies = {
   checkDatabase: DatabaseChecker;
+  authService?: AuthServiceContract;
 };
 
-export function createApp({ checkDatabase }: AppDependencies): Express {
+export function createApp({ checkDatabase, authService }: AppDependencies): Express {
   const app = express();
 
   app.disable("x-powered-by");
   app.use(express.json({ limit: "100kb" }));
 
   app.use(createHealthRouter(checkDatabase));
-  app.use("/api/auth", createAuthRouter());
+  app.use(
+    "/api/v1/auth",
+    authService ? createAuthRouter(authService) : createAuthPlaceholderRouter()
+  );
   app.use("/api/users", createUsersRouter());
   app.use("/api/permissions", createPermissionsRouter());
 

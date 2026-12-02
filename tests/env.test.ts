@@ -6,7 +6,8 @@ const validEnv = {
   PGHOST: "127.0.0.1",
   PGPORT: "5432",
   PGDATABASE: "lct_dev",
-  PGPASSWORD: ""
+  PGPASSWORD: "",
+  JWT_ACCESS_SECRET: "x".repeat(48)
 };
 
 describe("parseEnv", () => {
@@ -17,7 +18,9 @@ describe("parseEnv", () => {
       PGPORT: 5432,
       PGDATABASE: "lct_dev",
       PGPASSWORD: "",
-      DB_SSL: "false"
+      DB_SSL: "false",
+      JWT_ISSUER: "lct-backend",
+      JWT_AUDIENCE: "lct-mobile"
     });
   });
 
@@ -35,5 +38,10 @@ describe("parseEnv", () => {
 
   it("rechaza base distinta", () => {
     expect(() => parseEnv({ ...validEnv, PGDATABASE: "postgres" })).toThrow();
+  });
+
+  it("rechaza un secreto JWT ausente o demasiado corto", () => {
+    expect(() => parseEnv({ ...validEnv, JWT_ACCESS_SECRET: "" })).toThrow();
+    expect(() => parseEnv({ ...validEnv, JWT_ACCESS_SECRET: "corto" })).toThrow();
   });
 });

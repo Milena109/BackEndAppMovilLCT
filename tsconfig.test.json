@@ -5,6 +5,6 @@
     "noEmit": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts", "migrate.config.mjs"],
+  "include": ["src/**/*.ts", "tests/**/*.ts", "migrations/**/*.ts", "vitest.config.ts", "migrate.config.mjs"],
   "exclude": ["dist", "node_modules"]
 }

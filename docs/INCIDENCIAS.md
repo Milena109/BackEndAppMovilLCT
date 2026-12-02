@@ -75,3 +75,45 @@ Cadena: `node-pg-migrate@9.0.0` -> `glob@13.0.7` -> `minimatch@10.2.6`.
 - No ejecutar `npm audit fix`, `npm audit fix --force`, `overrides` ni actualizaciones de dependencias en este turno.
 - Revisar nuevamente estas dependencias antes de producción o antes de exponer flujos de migración a contextos menos controlados.
 - Revaluar cuando exista una versión estable de `node-pg-migrate` que actualice `glob` a una versión corregida (>= 14.0.6) o cuando se apruebe una estrategia de override verificada.
+
+## 3. Advertencia de npm 11 sobre install-script de `esbuild`
+
+### Evidencia observada
+
+- Al instalar las dependencias del incremento de autenticación, npm mostró una advertencia indicando que `esbuild@0.28.2` tiene un install-script no cubierto por la configuración `allowScripts`.
+- La instalación terminó correctamente y el binario de `esbuild` ya estaba operativo por la instalación previa del proyecto.
+- `npm test`, `npm run typecheck` y `npm run build` finalizaron correctamente después de la advertencia.
+
+### Alcance e impacto
+
+- `esbuild` es una dependencia de desarrollo usada por las herramientas de pruebas/compilación.
+- No forma parte del runtime del servidor Express.
+- No se modificó la configuración de npm ni se habilitaron scripts adicionales.
+
+### Decisión
+
+- Aceptar la advertencia y continuar, dado que las verificaciones del proyecto pasan.
+- No ejecutar `npm rebuild`, `npm audit fix`, overrides ni cambios de configuración sin autorización.
+- Si en el futuro una instalación limpia deja `esbuild` sin binario operativo, detenerse y reportar antes de aplicar soluciones automáticas.
+
+## 4. Migración y seed de autenticación aplicados en `lct_dev`
+
+### Evidencia observada
+
+- `npm run migrate:up` aplicó `20261201120000000_auth_initial_schema` sin errores.
+- `npm run db:seed` completó roles, permisos y cuentas demo ficticias.
+- Conteos verificados: `roles=2`, `permissions=25`, `users=2`, `role_permissions=38` (`admin=25`, `worker=13`).
+
+### Alcance
+
+- Los datos demo son ficticios y locales.
+- Las contraseñas demo viven únicamente en el `.env` local y no se documentan ni versionan.
+- No se ejecutaron pruebas destructivas ni se modificaron datos reales.
+- Se agregó la migración `20261201130000000_users_is_demo` con `users.is_demo`.
+- Las dos cuentas demo creadas antes de esa columna se marcaron con un backfill controlado que exigió coincidencia exacta de username, nombre completo y rol.
+- El seed exige `NODE_ENV=development` y `lct_dev`. Antes de cambiar usuarios o asignaciones por rol, bloquea la tabla `users` en la transacción y aborta si hay alguna cuenta con `is_demo=false`.
+
+### Decisión
+
+- Mantener la migración aplicada en `lct_dev` para el desarrollo del incremento.
+- No revertir sin autorización explícita.

@@ -2,10 +2,31 @@
 import { createApp } from "./app.js";
 import { closeDatabase, createDatabaseChecker, createDatabasePool } from "./config/database.js";
 import { env } from "./config/env.js";
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  LOCK_MINUTES,
+  MAX_FAILED_LOGIN_ATTEMPTS,
+  REFRESH_TOKEN_TTL_DAYS
+} from "./modules/auth/auth.constants.js";
+import { AuthService } from "./modules/auth/auth.service.js";
+import { PostgresAuthRepository } from "./modules/auth/postgres-auth.repository.js";
 
 const pool = createDatabasePool(env);
 const checkDatabase = createDatabaseChecker(pool);
-const app = createApp({ checkDatabase });
+const authRepository = new PostgresAuthRepository(pool);
+const authService = new AuthService({
+  repository: authRepository,
+  config: {
+    accessSecret: env.JWT_ACCESS_SECRET,
+    accessTtlSeconds: ACCESS_TOKEN_TTL_SECONDS,
+    refreshTtlDays: REFRESH_TOKEN_TTL_DAYS,
+    maxFailedAttempts: MAX_FAILED_LOGIN_ATTEMPTS,
+    lockMinutes: LOCK_MINUTES,
+    issuer: env.JWT_ISSUER,
+    audience: env.JWT_AUDIENCE
+  }
+});
+const app = createApp({ checkDatabase, authService });
 const server = createServer(app);
 
 if (env.PGPASSWORD === "") {
