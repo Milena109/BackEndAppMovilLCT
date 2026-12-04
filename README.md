@@ -62,8 +62,10 @@ El servidor carga `.env` con `process.loadEnvFile()` y valida la configuración 
 - `npm run dev`: inicia el servidor en desarrollo con `tsx watch`.
 - `npm run build`: compila TypeScript a `dist/`.
 - `npm start`: ejecuta el servidor compilado.
-- `npm run typecheck`: verifica tipos de `src`, `tests` y migraciones.
-- `npm test`: ejecuta pruebas.
+- `npm run typecheck`: verifica tipos de `src`, `tests`, `integration` y migraciones.
+- `npm test`: ejecuta las pruebas unitarias (sin PostgreSQL).
+- `npm run test:guards`: comprueba el aislamiento de los runners sin PostgreSQL.
+- `npm run test:migrate`, `npm run test:prepare` y `npm run test:integration`: operaciones **con BD**, solo tras aprovisionamiento y autorización; ver [runbook de pruebas](docs/PRUEBAS_POSTGRES.md).
 - `npm run test:watch`: ejecuta Vitest en modo watch.
 - `npm run migrate:up`: aplica migraciones configuradas.
 - `npm run migrate:down`: revierte migraciones.
