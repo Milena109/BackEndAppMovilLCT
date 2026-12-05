@@ -83,7 +83,15 @@ export const APP_RIGHTS: Record<string, readonly string[]> = {
   refresh_tokens: [...read("id session_id token_hash created_at expires_at used_at revoked_at replaced_by_token_id"),
     ...insert("session_id token_hash expires_at"), ...update("used_at replaced_by_token_id revoked_at")],
   auth_audit_log: [...read("user_id"), ...insert("user_id session_id device_id event ip_address user_agent metadata"), "DELETE"],
-  auth_audit_log_id_seq: ["USAGE"], pgmigrations: [], pgmigrations_id_seq: []
+  auth_audit_log_id_seq: ["USAGE"], pgmigrations: [], pgmigrations_id_seq: [],
+  // DELETE es exclusivo de las pruebas y se usa sólo para sus fixtures identificados.
+  catalog_categories: [...read("id name is_active created_at updated_at created_by"),
+    ...insert("name created_by updated_by"), ...update("name is_active updated_at updated_by"), "DELETE"],
+  catalog_products: [...read("id category_id code name stock_alert_threshold is_active created_at updated_at created_by"),
+    ...insert("category_id code name stock_alert_threshold created_by updated_by"),
+    ...update("category_id code name stock_alert_threshold is_active updated_at updated_by"), "DELETE"],
+  catalog_price_versions: [...read("product_id version unit_price_cents promotions created_at created_by"),
+    ...insert("product_id version unit_price_cents promotions created_by"), "DELETE"]
 };
 
 export function quoteIdentifier(identifier: string): string {

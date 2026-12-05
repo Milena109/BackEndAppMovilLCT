@@ -17,10 +17,12 @@
   | `devices`, `auth_sessions`, `refresh_tokens` | `SELECT, INSERT, UPDATE` |
   | `auth_audit_log` | `INSERT, DELETE`, `SELECT(user_id)` para el filtro de limpieza |
   | `auth_audit_log_id_seq` | `USAGE` para el `bigserial` |
+  | `catalog_categories`, `catalog_products` | `SELECT`, `INSERT`, `UPDATE` por columna según `APP_RIGHTS`; `DELETE` solo para limpiar fixtures |
+  | `catalog_price_versions` | `SELECT`, `INSERT` por columna según `APP_RIGHTS`; `DELETE` solo para limpiar fixtures, nunca `UPDATE` |
 
   La eliminación de filas hijas la hacen las FK existentes. Nada en `role_permissions`, `pgmigrations` ni su secuencia. Sin `CREATE`, `TRUNCATE`, propiedad de objetos ni acceso como migrator. El bloqueo de tabla de la guarda del seed usa los permisos sobre `users`; no se invoca el seed.
 
-Después de migrar y **antes de la suite**, `test:prepare` inserta las referencias mínimas `roles.code = 'admin'`, `roles.code = 'worker'` y `permissions.code = 'reports.general'`, y aplica la matriz exacta de privilegios de `lct_test_app`. No son roles PostgreSQL ni cuentas de usuario. Las migraciones crean las tablas, no los datos. La suite comprueba estas referencias antes de crear fixtures; no requiere cuentas preexistentes, no repara catálogos y no necesita permisos de escritura sobre ellos.
+Después de migrar y **antes de la suite**, `test:prepare` inserta las referencias mínimas `roles.code = 'admin'`, `roles.code = 'worker'` y `permissions.code = 'reports.general'`, y aplica la matriz exacta de privilegios de `lct_test_app`. No son roles PostgreSQL ni cuentas de usuario. Las siete categorías de producto se insertan en su propia migración; no se crean productos ni precios de referencia. Las pruebas no requieren cuentas preexistentes ni reparan las referencias. Los privilegios `DELETE` de catálogo son específicos del entorno de pruebas y no deben replicarse en desarrollo o producción.
 
 ## Configuración y ejecución posterior autorizada
 
@@ -49,6 +51,8 @@ TEST_MIGRATOR_PASSWORD=
 1. Una vez autorizado el destino y preparado el migrator, en PowerShell fijar `$env:NODE_ENV = 'test'` **antes** de `npm run test:migrate`; después ejecutar `npm run test:prepare`.
 2. Tras verificar el resultado de migración, los permisos de app y las dos referencias, usar `npm run test:integration` con `NODE_ENV=test`. No migrar en paralelo con la suite. Fallo de guarda, conexión, migración o pruebas implica salida no exitosa; no cambiar el destino para sortearlo.
 3. Al terminar, retirar `NODE_ENV` de esa consola o cerrarla. No invocar los scripts de desarrollo `migrate:up/down` ni `db:seed` para pruebas.
+
+Para ejecutar solo la integración de catálogo, tras `test:migrate` y `test:prepare`, usar `npm exec -- tsx integration/launch.ts catalog` con `NODE_ENV=test`. El mismo lanzador y perfil `app` verifican cada conexión. Los fixtures de catálogo se limpian en orden de FK, filtrando por el UUID del administrador efímero que los creó, antes de limpiar las cuentas. Las siete categorías de referencia no forman parte del cleanup.
 
 El lanzador analiza solo `.env.test` con `util.parseEnv` (sin expansión ni carga global). No hereda claves de conexión, `PG*`, DSN, `NODE_OPTIONS` ni secretos del otro perfil. Comprueba `NODE_ENV` **antes** de entrar en Vitest, que puede establecerlo por defecto. Las tres configuraciones Vitest usan `envDir: false`: en el Vite instalado `getEnvFilesForMode` devuelve `[]`, y Vitest no enumera ficheros de entorno para un directorio no textual. Así no se cargan `.env`, `.env.local` ni los ficheros de modo automáticamente.
 

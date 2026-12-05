@@ -5,6 +5,8 @@ import {
   createAuthRouter
 } from "./modules/auth/auth.routes.js";
 import type { AuthServiceContract } from "./modules/auth/auth.types.js";
+import { createCatalogRouter } from "./modules/catalog/catalog.routes.js";
+import type { CatalogRepository } from "./modules/catalog/catalog.types.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
 import { createPermissionsRouter } from "./modules/permissions/permissions.routes.js";
 import { createUsersRouter } from "./modules/users/users.routes.js";
@@ -14,9 +16,10 @@ import { notFoundHandler } from "./shared/http/not-found.js";
 export type AppDependencies = {
   checkDatabase: DatabaseChecker;
   authService?: AuthServiceContract;
+  catalogRepository?: CatalogRepository;
 };
 
-export function createApp({ checkDatabase, authService }: AppDependencies): Express {
+export function createApp({ checkDatabase, authService, catalogRepository }: AppDependencies): Express {
   const app = express();
 
   app.disable("x-powered-by");
@@ -29,6 +32,9 @@ export function createApp({ checkDatabase, authService }: AppDependencies): Expr
   );
   app.use("/api/users", createUsersRouter());
   app.use("/api/permissions", createPermissionsRouter());
+  if (authService && catalogRepository) {
+    app.use("/api/v1/catalog", createCatalogRouter(authService, catalogRepository));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

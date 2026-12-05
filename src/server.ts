@@ -10,6 +10,7 @@ import {
 } from "./modules/auth/auth.constants.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import { PostgresAuthRepository } from "./modules/auth/postgres-auth.repository.js";
+import { PostgresCatalogRepository } from "./modules/catalog/postgres-catalog.repository.js";
 
 const pool = createDatabasePool(env);
 const checkDatabase = createDatabaseChecker(pool);
@@ -26,7 +27,7 @@ const authService = new AuthService({
     audience: env.JWT_AUDIENCE
   }
 });
-const app = createApp({ checkDatabase, authService });
+const app = createApp({ checkDatabase, authService, catalogRepository: new PostgresCatalogRepository(pool) });
 const server = createServer(app);
 
 if (env.PGPASSWORD === "") {
