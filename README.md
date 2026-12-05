@@ -41,6 +41,7 @@ PGPORT=5432
 PGDATABASE=lct_dev
 PGPASSWORD=
 DB_SSL=false
+HOST=127.0.0.1
 JWT_ACCESS_SECRET=
 JWT_ISSUER=lct-backend
 JWT_AUDIENCE=lct-mobile
@@ -53,6 +54,7 @@ Reglas locales:
 - `PGUSER=lct_app`, `PGHOST=127.0.0.1`, `PGPORT=5432`, `PGDATABASE=lct_dev`.
 - `JWT_ACCESS_SECRET` es obligatorio y debe tener al menos 32 caracteres.
 - `JWT_ISSUER` y `JWT_AUDIENCE` tienen valores por defecto (`lct-backend`, `lct-mobile`).
+- `HOST` define la interfaz de escucha y usa `127.0.0.1` por defecto. Para probar desde un celular en la red local puede usarse `0.0.0.0`, sin abrir el firewall ni exponer PostgreSQL. Fuera del entorno local la API debe publicarse con HTTPS.
 - `SEED_ADMIN_PASSWORD` y `SEED_WORKER_PASSWORD` son necesarias para ejecutar el seed.
 
 El servidor carga `.env` con `process.loadEnvFile()` y valida la configuración con Zod. No usa el usuario `postgres`.
@@ -144,6 +146,6 @@ La suite cubre health, 404, placeholders, validación de entorno, Argon2id, logi
 
 - `.env` está ignorado por Git; `.env.example` sí puede versionarse.
 - No se registran contraseñas, tokens, cadenas de conexión ni secretos.
-- El servidor escucha solo en `127.0.0.1`.
+- El servidor escucha en `127.0.0.1` por defecto. `HOST=0.0.0.0` se reserva para pruebas en la red local y no sustituye las medidas de despliegue seguro.
 - La configuración rechaza `postgres`, hosts no locales, puertos y bases distintas a las permitidas.
 - Las incidencias y riesgos aceptados están en [`docs/INCIDENCIAS.md`](docs/INCIDENCIAS.md).

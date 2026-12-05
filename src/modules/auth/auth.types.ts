@@ -117,9 +117,13 @@ export type AuthTokens = {
   refreshTokenExpiresAt: string;
 };
 
-export type LoginResult = {
+export type RefreshResult = {
   user: AuthenticatedUser;
   tokens: AuthTokens;
+};
+
+export type LoginResult = RefreshResult & {
+  deviceId: string | null;
 };
 
 export type SessionSummary = {
@@ -213,7 +217,7 @@ export interface AuthRepository {
 
 export interface AuthServiceContract {
   login(input: LoginInput): Promise<LoginResult>;
-  refresh(input: RefreshInput): Promise<LoginResult>;
+  refresh(input: RefreshInput): Promise<RefreshResult>;
   getCurrentUser(userId: string, sessionId: string): Promise<AuthenticatedUser>;
   logout(
     userId: string,

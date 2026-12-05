@@ -66,6 +66,55 @@ describe("POST /api/v1/auth/login", () => {
     expect(response.body.tokens.refreshToken).toBe("refresh-1");
   });
 
+  it("registra un dispositivo móvil sin ID y solo permite reutilizar el ID a su dueño", async () => {
+    const { app, repository } = buildApp();
+    const login = (body: object) => request(app).post("/api/v1/auth/login").send(body);
+    const owner = { username: "worker.demo", password: "secreto" };
+    const mobile = { name: "Telefono Demo", platform: "android" };
+
+    const first = await login({ ...owner, device: mobile });
+    expect(first.status).toBe(200);
+    const deviceId = first.body.deviceId;
+    expect(deviceId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(repository.devices).toMatchObject([
+      { ...mobile, id: deviceId, userId: first.body.user.id }
+    ]);
+
+    const reuse = await login({ ...owner, device: { deviceId } });
+    expect(reuse.status).toBe(200);
+    expect(reuse.body.deviceId).toBe(deviceId);
+
+    const foreign = await login({ username: "admin.demo", password: "secreto", device: { deviceId } });
+    expect(foreign.status).toBe(400);
+    expect(foreign.body.error.code).toBe("BAD_REQUEST");
+    expect(foreign.body).not.toHaveProperty("deviceId");
+    expect(repository.devices).toHaveLength(1);
+    expect(repository.sessions.map((session) => session.deviceId)).toEqual([deviceId, deviceId]);
+  });
+
+  it("rechaza un nuevo login con un dispositivo revocado", async () => {
+    const { app } = buildApp();
+    const credentials = { username: "admin.demo", password: "secreto" };
+    const first = await request(app).post("/api/v1/auth/login").send({
+      ...credentials,
+      device: { name: "Telefono Demo", platform: "ios" }
+    });
+    expect(first.status).toBe(200);
+    const { deviceId, tokens } = first.body;
+
+    const revocation = await request(app)
+      .post(`/api/v1/auth/devices/${deviceId}/revoke`)
+      .set("Authorization", `Bearer ${tokens.accessToken}`);
+    expect(revocation.status).toBe(204);
+
+    const retry = await request(app).post("/api/v1/auth/login").send({
+      ...credentials,
+      device: { deviceId }
+    });
+    expect(retry.status).toBe(403);
+    expect(retry.body.error.code).toBe("DEVICE_REVOKED");
+  });
+
   it("responde 401 con credenciales incorrectas", async () => {
     const { app } = buildApp();
 
@@ -153,18 +202,31 @@ describe("sesiones protegidas", () => {
     expect(permissions).toHaveBeenCalledTimes(1);
   });
 
-  it("POST /refresh rota el token", async () => {
+  it("devuelve un ID nulo al iniciar sesión sin dispositivo", async () => {
     const { app } = buildApp();
 
     const login = await request(app)
       .post("/api/v1/auth/login")
       .send({ username: "admin.demo", password: "secreto" });
+    expect(login.status).toBe(200);
+    expect(login.body.deviceId).toBeNull();
+  });
+
+  it("POST /refresh rota el token sin devolver el ID del dispositivo", async () => {
+    const { app } = buildApp();
+
+    const login = await request(app).post("/api/v1/auth/login").send({
+      username: "admin.demo",
+      password: "secreto",
+      device: { name: "Telefono Demo", platform: "android" }
+    });
 
     const response = await request(app)
       .post("/api/v1/auth/refresh")
       .send({ refreshToken: login.body.tokens.refreshToken });
 
     expect(response.status).toBe(200);
+    expect(response.body).not.toHaveProperty("deviceId");
     expect(response.body.tokens.refreshToken).not.toBe(login.body.tokens.refreshToken);
   });
 

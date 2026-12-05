@@ -8,6 +8,7 @@ export const envSchema = z.object({
   }),
   PGDATABASE: z.literal("lct_dev"),
   PGPASSWORD: z.string(),
+  HOST: z.string().min(1).optional().default("127.0.0.1"),
   DB_SSL: z
     .enum(["true", "false"])
     .optional()
@@ -49,6 +50,7 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppEnv {
     PGPORT: source.PGPORT,
     PGDATABASE: source.PGDATABASE,
     PGPASSWORD: source.PGPASSWORD ?? "",
+    HOST: source.HOST,
     DB_SSL: source.DB_SSL,
     JWT_ACCESS_SECRET: source.JWT_ACCESS_SECRET ?? "",
     JWT_ISSUER: source.JWT_ISSUER,

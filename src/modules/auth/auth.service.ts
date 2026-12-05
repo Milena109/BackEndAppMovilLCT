@@ -10,6 +10,7 @@ import type {
   LoginInput,
   LoginResult,
   RefreshInput,
+  RefreshResult,
   SessionSummary,
   UserPermissionOverride,
   UserRecord
@@ -138,11 +139,12 @@ export class AuthService implements AuthServiceContract {
 
     return {
       user: this.toAuthenticatedUser(user, permissions),
-      tokens
+      tokens,
+      deviceId: device?.id ?? null
     };
   }
 
-  async refresh(input: RefreshInput): Promise<LoginResult> {
+  async refresh(input: RefreshInput): Promise<RefreshResult> {
     const now = this.clock();
     const ip = truncate(input.ipAddress, MAX_IP_LENGTH);
     const userAgent = truncate(input.userAgent, MAX_USER_AGENT_LENGTH);

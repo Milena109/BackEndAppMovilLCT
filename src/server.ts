@@ -61,6 +61,6 @@ process.on("SIGTERM", () => {
   void shutdown("SIGTERM");
 });
 
-server.listen(3000, "127.0.0.1", () => {
-  console.info("Servidor escuchando en http://127.0.0.1:3000");
+server.listen(3000, env.HOST, () => {
+  console.info(`Servidor escuchando en http://${env.HOST}:3000`);
 });

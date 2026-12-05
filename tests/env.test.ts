@@ -18,10 +18,15 @@ describe("parseEnv", () => {
       PGPORT: 5432,
       PGDATABASE: "lct_dev",
       PGPASSWORD: "",
+      HOST: "127.0.0.1",
       DB_SSL: "false",
       JWT_ISSUER: "lct-backend",
       JWT_AUDIENCE: "lct-mobile"
     });
+  });
+
+  it("acepta un HOST explícito para pruebas en red local", () => {
+    expect(parseEnv({ ...validEnv, HOST: "0.0.0.0" }).HOST).toBe("0.0.0.0");
   });
 
   it("rechaza el usuario postgres", () => {
