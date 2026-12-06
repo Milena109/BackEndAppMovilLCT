@@ -91,7 +91,19 @@ export const APP_RIGHTS: Record<string, readonly string[]> = {
     ...insert("category_id code name stock_alert_threshold created_by updated_by"),
     ...update("category_id code name stock_alert_threshold is_active updated_at updated_by"), "DELETE"],
   catalog_price_versions: [...read("product_id version unit_price_cents promotions created_at created_by"),
-    ...insert("product_id version unit_price_cents promotions created_by"), "DELETE"]
+    ...insert("product_id version unit_price_cents promotions created_by"), "DELETE"],
+  inventory_movements: [
+    ...read("operation_id payload_hash product_id actor_id device_id version kind reason occurred_at recorded_at reference_operation_id stock_before stock_after quantity cost_unit_10000 cost_total_cents cost_grant_id cost_grant_mode"),
+    ...insert("operation_id payload_hash product_id actor_id device_id session_id version kind reason occurred_at recorded_at reference_operation_id quantity stock_before stock_after cost_unit_10000 cost_total_cents cost_grant_id cost_grant_mode")
+  ],
+  inventory_cost_grants: [
+    ...read("id worker_id mode granted_by granted_device_id granted_at expires_at reason"),
+    ...insert("id worker_id mode granted_by granted_device_id granted_at expires_at reason")
+  ],
+  inventory_cost_grant_revocations: [
+    ...read("grant_id revoked_by revoked_device_id revoked_at reason"),
+    ...insert("grant_id revoked_by revoked_device_id revoked_at reason")
+  ]
 };
 
 export function quoteIdentifier(identifier: string): string {

@@ -8,6 +8,8 @@ import type { AuthServiceContract } from "./modules/auth/auth.types.js";
 import { createCatalogRouter } from "./modules/catalog/catalog.routes.js";
 import type { CatalogRepository } from "./modules/catalog/catalog.types.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
+import { createInventoryRouter } from "./modules/inventory/inventory.routes.js";
+import type { InventoryRepository } from "./modules/inventory/postgres-inventory.repository.js";
 import { createPermissionsRouter } from "./modules/permissions/permissions.routes.js";
 import { createUsersRouter } from "./modules/users/users.routes.js";
 import { errorHandler } from "./shared/http/error-handler.js";
@@ -17,9 +19,10 @@ export type AppDependencies = {
   checkDatabase: DatabaseChecker;
   authService?: AuthServiceContract;
   catalogRepository?: CatalogRepository;
+  inventoryRepository?: InventoryRepository;
 };
 
-export function createApp({ checkDatabase, authService, catalogRepository }: AppDependencies): Express {
+export function createApp({ checkDatabase, authService, catalogRepository, inventoryRepository }: AppDependencies): Express {
   const app = express();
 
   app.disable("x-powered-by");
@@ -34,6 +37,9 @@ export function createApp({ checkDatabase, authService, catalogRepository }: App
   app.use("/api/permissions", createPermissionsRouter());
   if (authService && catalogRepository) {
     app.use("/api/v1/catalog", createCatalogRouter(authService, catalogRepository));
+  }
+  if (authService && inventoryRepository) {
+    app.use("/api/v1/inventory", createInventoryRouter(authService, inventoryRepository));
   }
 
   app.use(notFoundHandler);
