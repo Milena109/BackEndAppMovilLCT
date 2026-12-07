@@ -56,7 +56,18 @@ Para ejecutar solo la integración de catálogo, tras `test:migrate` y `test:pre
 
 El lanzador analiza solo `.env.test` con `util.parseEnv` (sin expansión ni carga global). No hereda claves de conexión, `PG*`, DSN, `NODE_OPTIONS` ni secretos del otro perfil. Comprueba `NODE_ENV` **antes** de entrar en Vitest, que puede establecerlo por defecto. Las tres configuraciones Vitest usan `envDir: false`: en el Vite instalado `getEnvFilesForMode` devuelve `[]`, y Vitest no enumera ficheros de entorno para un directorio no textual. Así no se cargan `.env`, `.env.local` ni los ficheros de modo automáticamente.
 
+Etapa 4: con `NODE_ENV=test`, tras `test:migrate` y `test:prepare`, `npm exec -- tsx integration/launch.ts sales` ejecuta solo `integration/sales.test.ts`. Usa el mismo perfil `app` guardado, SQL real y un `ROLLBACK` externo; los commits del caso se materializan como savepoints, por lo que no quedan fixtures comerciales. Una conexión independiente verifica que el bloqueo del cobro excluye otro titular; no prueba una carrera completa entre peticiones de venta/devolución ni la carrera por stock. `APP_RIGHTS` usa `SELECT`/`INSERT` por columna para las tablas comerciales nuevas y acceso solo de lectura a cobros legados, sin actualización o borrado de historial.
+
 La migración entrega a `node-pg-migrate` el mismo `dbClient` conectado en el que se comprobaron `current_database()`, `current_user` y `session_user`. El pool de app espera la misma comprobación en **cada conexión física** con `onConnect`, incluidas las usadas por el repositorio para `BEGIN`. Un fallo impide el préstamo del cliente. No hay comprobación preliminar seguida de un segundo pool sin guarda.
+
+Para ejecutar **solo la carrera por la última unidad con COMMIT real**, desde `BackEndAppMovilLCT` en Windows con PostgreSQL 18 ya instalado en la ruta estándar:
+
+```powershell
+$env:NODE_ENV = 'test'
+node --import tsx integration/ephemeral-stock-race.ts
+```
+
+El lanzador no lee archivos `.env` ni acepta un destino externo. Crea su propio clúster temporal, escucha solo en loopback en un puerto distinto de 5432 y comprueba identidad y permisos. Dos conexiones de venta esperan por el mismo producto; una tercera comprueba la contención y las filas confirmadas. Al finalizar se detiene y elimina únicamente el clúster temporal, sin `DELETE` SQL ni cambios en `lct_test` o `lct_dev`.
 
 ## Casos y limpieza
 

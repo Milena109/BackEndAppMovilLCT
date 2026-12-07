@@ -11,6 +11,8 @@ import { createHealthRouter } from "./modules/health/health.routes.js";
 import { createInventoryRouter } from "./modules/inventory/inventory.routes.js";
 import type { InventoryRepository } from "./modules/inventory/postgres-inventory.repository.js";
 import { createPermissionsRouter } from "./modules/permissions/permissions.routes.js";
+import type { SalesRepository } from "./modules/sales/postgres-sales.repository.js";
+import { createSalesRouter } from "./modules/sales/sales.routes.js";
 import { createUsersRouter } from "./modules/users/users.routes.js";
 import { errorHandler } from "./shared/http/error-handler.js";
 import { notFoundHandler } from "./shared/http/not-found.js";
@@ -20,9 +22,10 @@ export type AppDependencies = {
   authService?: AuthServiceContract;
   catalogRepository?: CatalogRepository;
   inventoryRepository?: InventoryRepository;
+  salesRepository?: SalesRepository;
 };
 
-export function createApp({ checkDatabase, authService, catalogRepository, inventoryRepository }: AppDependencies): Express {
+export function createApp({ checkDatabase, authService, catalogRepository, inventoryRepository, salesRepository }: AppDependencies): Express {
   const app = express();
 
   app.disable("x-powered-by");
@@ -40,6 +43,9 @@ export function createApp({ checkDatabase, authService, catalogRepository, inven
   }
   if (authService && inventoryRepository) {
     app.use("/api/v1/inventory", createInventoryRouter(authService, inventoryRepository));
+  }
+  if (authService && salesRepository) {
+    app.use("/api/v1", createSalesRouter(authService, salesRepository));
   }
 
   app.use(notFoundHandler);

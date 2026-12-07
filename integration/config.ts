@@ -103,7 +103,20 @@ export const APP_RIGHTS: Record<string, readonly string[]> = {
   inventory_cost_grant_revocations: [
     ...read("grant_id revoked_by revoked_device_id revoked_at reason"),
     ...insert("grant_id revoked_by revoked_device_id revoked_at reason")
-  ]
+  ],
+  cash_journeys: [...read("id business_date opened_at closed_at"),
+    ...insert("id business_date initial_cash_cents opened_by device_id opened_at")],
+  sales: [...read("id journey_id actor_id recorded_at total_cents received_payment_id"),
+    ...insert("id journey_id actor_id device_id recorded_at total_cents received_payment_id")],
+  sale_items: [...read("sale_id product_id product_code product_name price_version unit_price_cents quantity subtotal_cents breakdown movement_id historical_cost"),
+    ...insert("sale_id product_id product_code product_name price_version unit_price_cents quantity subtotal_cents breakdown movement_id historical_cost")],
+  sale_payments: read("id sale_id journey_id actor_id recorded_at method amount_cents"),
+  received_payments: [...read("id journey_id actor_id device_id session_id received_at recorded_at method amount_cents"),
+    ...insert("id journey_id actor_id device_id session_id received_at recorded_at method amount_cents")],
+  received_payment_refunds: [...read("id payment_id actor_id device_id session_id recorded_at amount_cents reason"),
+    ...insert("id payment_id actor_id device_id session_id recorded_at amount_cents reason")],
+  commercial_receipts: [...read("operation_id actor_id device_id payload_hash ack"),
+    ...insert("operation_id actor_id device_id payload_hash ack")]
 };
 
 export function quoteIdentifier(identifier: string): string {
@@ -176,6 +189,11 @@ export function checkObjects(objects: DbObject[], profile: Profile) {
 
 export async function verifyConnection(client: Pick<pg.ClientBase, "query">, profile: Profile) {
   await verifyIdentity(client, profile);
+  await verifyProfilePrivileges(client, profile);
+}
+
+// An independently authenticated disposable cluster can reuse the exact ACL checks.
+export async function verifyProfilePrivileges(client: Pick<pg.ClientBase, "query">, profile: Profile) {
   const result = await client.query(PROFILE_SQL, [profile === "migrator"]);
   for (const check of ["flags", "memberships", "database_acl", "schemas", "ownership"]) {
     if (result.rows.length !== 1 || result.rows[0][check] !== true) throw new Error(`Perfil PostgreSQL no permitido: ${check}.`);

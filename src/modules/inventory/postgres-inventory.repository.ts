@@ -88,7 +88,7 @@ export class PostgresInventoryRepository {
   async lookupAck(operationId: string, actor: Actor) {
     const device = await activeDevice(this.db, actor);
     const { rows: [row] } = await this.db.query<Receipt>(`SELECT operation_id, product_id, version, recorded_at
-      FROM public.inventory_movements WHERE operation_id=$1 AND actor_id=$2 AND device_id=$3`, [operationId, actor.user.id, device]);
+      FROM public.inventory_movements WHERE operation_id=$1 AND actor_id=$2 AND device_id=$3 AND kind<>'sale'`, [operationId, actor.user.id, device]);
     if (!row) throw ApiError.notFound("ACK_NOT_FOUND", "Confirmación no encontrada");
     return ack(row);
   }
@@ -107,6 +107,9 @@ export class PostgresInventoryRepository {
           throw conflict("OPERATION_UUID_CONFLICT", "UUID ya utilizado con otro contenido o identidad");
         }
         return { replay: true, ack: ack(prior) };
+      }
+      if ((await client.query("SELECT 1 FROM public.commercial_receipts WHERE operation_id=$1", [input.operationId])).rowCount) {
+        throw conflict("OPERATION_UUID_CONFLICT", "UUID ya utilizado con otro contenido o identidad");
       }
       authorizeMovement(input, actor.user);
       const product = await client.query<{ is_active: boolean }>(`SELECT is_active FROM public.catalog_products WHERE id=$1 FOR NO KEY UPDATE`, [productId]);
