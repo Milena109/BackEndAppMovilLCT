@@ -11,6 +11,8 @@ import {
 import { AuthService } from "./modules/auth/auth.service.js";
 import { PostgresAuthRepository } from "./modules/auth/postgres-auth.repository.js";
 import { PostgresCatalogRepository } from "./modules/catalog/postgres-catalog.repository.js";
+import { PostgresCashRepository } from "./modules/cash/postgres-cash.repository.js";
+import { PostgresFinanceRepository } from "./modules/finance/postgres-finance.repository.js";
 import { PostgresInventoryRepository } from "./modules/inventory/postgres-inventory.repository.js";
 import { PostgresSalesRepository } from "./modules/sales/postgres-sales.repository.js";
 
@@ -30,7 +32,8 @@ const authService = new AuthService({
   }
 });
 const app = createApp({ checkDatabase, authService, catalogRepository: new PostgresCatalogRepository(pool),
-  inventoryRepository: new PostgresInventoryRepository(pool), salesRepository: new PostgresSalesRepository(pool) });
+  inventoryRepository: new PostgresInventoryRepository(pool), salesRepository: new PostgresSalesRepository(pool),
+  cashRepository: new PostgresCashRepository(pool), financeRepository: new PostgresFinanceRepository(pool) });
 const server = createServer(app);
 
 if (env.PGPASSWORD === "") {

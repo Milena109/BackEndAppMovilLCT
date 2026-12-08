@@ -94,7 +94,7 @@ export const APP_RIGHTS: Record<string, readonly string[]> = {
     ...insert("product_id version unit_price_cents promotions created_by"), "DELETE"],
   inventory_movements: [
     ...read("operation_id payload_hash product_id actor_id device_id version kind reason occurred_at recorded_at reference_operation_id stock_before stock_after quantity cost_unit_10000 cost_total_cents cost_grant_id cost_grant_mode"),
-    ...insert("operation_id payload_hash product_id actor_id device_id session_id version kind reason occurred_at recorded_at reference_operation_id quantity stock_before stock_after cost_unit_10000 cost_total_cents cost_grant_id cost_grant_mode")
+    ...insert("operation_id payload_hash product_id actor_id device_id session_id version kind reason occurred_at recorded_at reference_operation_id quantity stock_before stock_after cost_unit_10000 cost_total_cents cost_grant_id cost_grant_mode ledger_format")
   ],
   inventory_cost_grants: [
     ...read("id worker_id mode granted_by granted_device_id granted_at expires_at reason"),
@@ -104,8 +104,25 @@ export const APP_RIGHTS: Record<string, readonly string[]> = {
     ...read("grant_id revoked_by revoked_device_id revoked_at reason"),
     ...insert("grant_id revoked_by revoked_device_id revoked_at reason")
   ],
-  cash_journeys: [...read("id business_date opened_at closed_at"),
-    ...insert("id business_date initial_cash_cents opened_by device_id opened_at")],
+  cash_journeys: [...read("id business_date opened_at closed_at initial_cash_cents"),
+    ...insert("id business_date initial_cash_cents opened_by device_id opened_at"), ...update("closed_at")],
+  cash_movements: [...read("id journey_id kind amount_cents reason actor_id device_id session_id recorded_at"),
+    ...insert("id journey_id kind amount_cents reason actor_id device_id session_id recorded_at")],
+  cash_schedule_settings: read("id cut_times final_close_time timezone updated_at updated_by"),
+  cash_cuts: [...read("id journey_id kind slot_time is_manual counted_cash_cents expected_cash_cents difference_cents justification withdrawn_cash_cents remaining_cash_cents status actor_id device_id session_id recorded_at"),
+    ...insert("id journey_id kind slot_time is_manual counted_cash_cents expected_cash_cents difference_cents justification withdrawn_cash_cents remaining_cash_cents status actor_id device_id session_id recorded_at")],
+  cash_closures: [...read("id journey_id counted_cash_cents expected_cash_cents expected_transfer_cents expected_other_cents difference_cents justification status actor_id device_id session_id recorded_at"),
+    ...insert("id journey_id counted_cash_cents expected_cash_cents expected_transfer_cents expected_other_cents difference_cents justification status actor_id device_id session_id recorded_at")],
+  finance_categories: read("id kind name is_active created_at"),
+  finance_movements: [...read("id journey_id kind category_id category_name concept amount_cents method actor_id device_id session_id occurred_at recorded_at"),
+    ...insert("id journey_id kind category_id category_name concept amount_cents method actor_id device_id session_id occurred_at recorded_at")],
+  sale_annulment_requests: [...read("id sale_id requested_by device_id session_id reason notes status requested_at decided_by decided_at decision_notes"),
+    ...insert("id sale_id requested_by device_id session_id reason notes status requested_at"),
+    ...update("status decided_by decided_at decision_notes")],
+  sale_returns: [...read("id sale_id request_id refund_id actor_id device_id session_id recorded_at amount_cents reason kind"),
+    ...insert("id sale_id request_id refund_id actor_id device_id session_id recorded_at amount_cents reason kind")],
+  sale_return_items: [...read("return_id product_id quantity sellable subtotal_cents"),
+    ...insert("return_id product_id quantity sellable subtotal_cents")],
   sales: [...read("id journey_id actor_id recorded_at total_cents received_payment_id"),
     ...insert("id journey_id actor_id device_id recorded_at total_cents received_payment_id")],
   sale_items: [...read("sale_id product_id product_code product_name price_version unit_price_cents quantity subtotal_cents breakdown movement_id historical_cost"),

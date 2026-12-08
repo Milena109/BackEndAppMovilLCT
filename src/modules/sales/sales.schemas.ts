@@ -24,6 +24,21 @@ export const receivePaymentSchema = z.strictObject({ operationId, journeyId: id,
 export const refundSchema = z.strictObject({ operationId, amountCents: cents,
   reason: z.string().trim().min(1).max(500).refine(value => !value.includes("\0"), "Motivo inválido") });
 export const openSchema = z.strictObject({ operationId, initialCashCents: integerCents.min(0) });
+export const ANNULMENT_REASONS = ["wrong_record", "customer_cancelled", "wrong_product", "wrong_quantity",
+  "wrong_payment_method", "duplicate_sale", "other"] as const;
+const text = z.string().trim().min(1).max(500).refine(value => !value.includes("\0"), "Texto inválido");
+export const annulmentRequestSchema = z.strictObject({ operationId, reason: z.enum(ANNULMENT_REASONS),
+  notes: text.optional() }).refine(input => input.reason !== "other" || input.notes !== undefined,
+  { message: "Explique el motivo en Otro", path: ["notes"] });
+export const annulmentDecisionSchema = z.strictObject({ operationId, notes: text.optional() });
+export const annulmentApprovalSchema = annulmentDecisionSchema.extend({
+  restock: z.array(line).max(20)
+    .refine(items => new Set(items.map(item => item.productId)).size === items.length, "No repita productos"),
+});
+export const annulmentQuery = z.strictObject({ status: z.enum(["pending", "approved", "rejected"]).optional() });
+export const saleReturnSchema = z.strictObject({ operationId, reason: text,
+  items: z.array(z.strictObject({ productId: id, sellable: z.boolean() })).min(1).max(20)
+    .refine(items => new Set(items.map(item => item.productId)).size === items.length, "No repita productos") });
 export const historyQuery = z.strictObject({ before: id.optional(), limit: z.string().regex(/^[1-9]\d{0,2}$/)
   .transform(Number).pipe(z.number().max(100)).optional().default(30) });
 
@@ -33,3 +48,9 @@ export type ReceivePaymentInput = z.infer<typeof receivePaymentSchema>;
 export type RefundInput = z.infer<typeof refundSchema>;
 export type OpenInput = z.infer<typeof openSchema>;
 export type HistoryQuery = z.infer<typeof historyQuery>;
+export type AnnulmentRequestInput = z.infer<typeof annulmentRequestSchema>;
+export type AnnulmentDecisionInput =
+  | ({ action: "approve" } & z.infer<typeof annulmentApprovalSchema>)
+  | ({ action: "reject" } & z.infer<typeof annulmentDecisionSchema>);
+export type AnnulmentQuery = z.infer<typeof annulmentQuery>;
+export type SaleReturnInput = z.infer<typeof saleReturnSchema>;

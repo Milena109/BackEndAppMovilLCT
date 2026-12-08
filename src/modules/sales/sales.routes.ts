@@ -1,4 +1,4 @@
-import { Router, type Request } from "express";
+﻿import { Router, type Request } from "express";
 import { ApiError } from "../../shared/http/errors.js";
 import { parseBody } from "../../shared/http/validation.js";
 import { requireAuth, requirePermission } from "../auth/auth.middleware.js";
@@ -6,7 +6,7 @@ import type { AuthServiceContract } from "../auth/auth.types.js";
 import { id, operationId } from "../inventory/inventory.schemas.js";
 import { has } from "../inventory/inventory.service.js";
 import type { SalesRepository } from "./postgres-sales.repository.js";
-import { historyQuery, openSchema, quoteSchema, receivePaymentSchema, refundSchema, saleSchema } from "./sales.schemas.js";
+import { annulmentApprovalSchema, annulmentDecisionSchema, annulmentQuery, annulmentRequestSchema, historyQuery, openSchema, quoteSchema, receivePaymentSchema, refundSchema, saleReturnSchema, saleSchema } from "./sales.schemas.js";
 
 function readScope(req: Request) {
   const { user } = req.auth!;
@@ -43,6 +43,33 @@ export function createSalesRouter(auth: AuthServiceContract, repository: SalesRe
     const result = await repository.refundPayment(parseBody(operationId, req.params.paymentId), parseBody(refundSchema, req.body), req.auth!);
     res.status(result.replay ? 200 : 201).json(result.ack);
   });
+  router.get("/sales/annulment-requests", authenticate, async (req, res) => {
+    res.json(await repository.annulmentRequests(parseBody(annulmentQuery, req.query), req.auth!));
+  });
+  router.post("/sales/:saleId/annulment-requests", authenticate, requirePermission("cancellations.request"),
+    async (req, res) => {
+      const result = await repository.requestAnnulment(parseBody(id, req.params.saleId),
+        parseBody(annulmentRequestSchema, req.body), req.auth!);
+      res.status(result.replay ? 200 : 201).json(result.ack);
+    });
+  router.post("/sales/annulment-requests/:requestId/approve", authenticate,
+    requirePermission("cancellations.authorize"), async (req, res) => {
+      const result = await repository.decideAnnulment(parseBody(id, req.params.requestId),
+        { action: "approve", ...parseBody(annulmentApprovalSchema, req.body) }, req.auth!);
+      res.status(result.replay ? 200 : 201).json(result.ack);
+    });
+  router.post("/sales/annulment-requests/:requestId/reject", authenticate,
+    requirePermission("cancellations.authorize"), async (req, res) => {
+      const result = await repository.decideAnnulment(parseBody(id, req.params.requestId),
+        { action: "reject", ...parseBody(annulmentDecisionSchema, req.body) }, req.auth!);
+      res.status(result.replay ? 200 : 201).json(result.ack);
+    });
+  router.post("/sales/:saleId/returns", authenticate, requirePermission("cancellations.authorize"),
+    async (req, res) => {
+      const result = await repository.returnSale(parseBody(id, req.params.saleId),
+        parseBody(saleReturnSchema, req.body), req.auth!);
+      res.status(result.replay ? 200 : 201).json(result.ack);
+    });
   router.get("/sales", authenticate, async (req, res) => {
     const scope = readScope(req);
     res.json(await repository.history(parseBody(historyQuery, req.query), scope));
